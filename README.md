@@ -20,18 +20,26 @@ The file check catches damaged or edited files. It is not a digital signature: s
 | Programs | Search installed apps and uninstall them with their own uninstaller |
 | Leftovers | After an uninstall: folders, registry keys, shortcuts, services, startup entries and scheduled tasks it left. Tick to remove |
 | Network | Checks adapter, IP, router, internet, DNS, web access, proxy and Wi-Fi signal, with advice. Changes nothing; contacts 1.1.1.1 and Microsoft test addresses |
+| Undo | Restore registry and task backups; open the Recycle Bin, the log and System Restore |
 | Large files | The 100 biggest files in a drive or folder; open location or send to Recycle Bin |
 
 Leftovers is not a full restore of the earlier state: it matches names and paths strictly and can miss traces.
 Removed folders go to the Recycle Bin; registry keys and tasks are backed up in `%LOCALAPPDATA%\Win11Tools\backups`
 (double-click a `.reg` file to restore it).
 
+Before an uninstall or leftover removal the tool makes a Windows restore point, and asks first if it cannot.
+
 Cleanup deletes permanently. Every removal is logged in `%LOCALAPPDATA%\Win11Tools\actions.log`.
 
+## Signing
+With a code-signing certificate in your store, run `tools\Sign-Release.ps1`. It signs the PowerShell files and
+rewrites `files.sha256`. The `.bat` files cannot be signed.
+
 ## Tests
+`tests\Smoke-Windows.ps1` runs the Windows-only parts and opens the window; GitHub runs it on each push.
 After changing a shipped file run `src\Update-Manifest.ps1`, then:
 
 `powershell -ExecutionPolicy Bypass -File tests\Run-Tests.ps1`
 
-Note: the logic is tested with PowerShell 7 on Linux. The window and the Windows-only parts
-(startup apps, program list, leftover removal, network check, Recycle Bin, system stats) have not been run on Windows yet.
+Note: automated tests run on a GitHub Windows Server machine. Uninstalling, the Recycle Bin and restore points
+still need checking on a real Windows 10 or 11 PC.

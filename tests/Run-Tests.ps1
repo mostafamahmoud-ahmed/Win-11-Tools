@@ -241,6 +241,35 @@ Test 'shipped file list matches the files (run src/Update-Manifest.ps1 after edi
     foreach ($f in Get-PackageFiles $root) { if ($listed -notcontains $f) { throw "not listed: $f" } }
 }
 
+# --- safety ---
+Test 'restore point result' {
+    $now = Get-Date
+    Eq (Get-RestoreResult 4 5 $now $now) 'Created'
+    Eq (Get-RestoreResult 0 1 $now $now) 'Created'
+    Eq (Get-RestoreResult 5 5 $now.AddHours(-2) $now) 'Recent'
+    Eq (Get-RestoreResult 5 5 $now.AddDays(-3) $now) 'Unavailable'
+    Eq (Get-RestoreResult 0 0 $null $now) 'Unavailable'
+}
+Test 'backups are listed newest first; task name is read from its file' {
+    $d = Join-Path $work 'backups'
+    New-File (Join-Path $d '20260101-101010-001-HKCU__SOFTWARE_Foo.reg') 1
+    New-File (Join-Path $d '20260202-101010-001-Updater.xml') 1
+    New-File (Join-Path $d 'notes.txt') 1
+    $r = @(Get-Backups $d)
+    Eq $r.Count 2
+    Eq $r[0].Type 'Scheduled task'; Eq $r[0].Name 'Updater'
+    Eq $r[1].Type 'Registry'; Eq $r[1].When '2026-01-01 10:10'
+    $xml = '<Task xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"><RegistrationInfo><URI>\Vendor\My Task</URI></RegistrationInfo></Task>'
+    $t = Get-TaskIdentity $xml
+    Eq $t.Path '\Vendor\'; Eq $t.Name 'My Task'
+    Eq (Get-TaskIdentity ($xml -replace '\\Vendor\\', '\')).Path '\'
+}
+Test 'only files from the backup folder can be restored' {
+    $item = [pscustomobject]@{ Type = 'Registry'; File = (Join-Path $work 'evil.reg') }
+    try { Restore-Backup $item (Join-Path $work 'backups'); throw 'accepted' }
+    catch { if ("$_" -notmatch 'not a backup') { throw } }
+}
+
 # --- window ---
 Test 'all scripts parse and are ASCII' {
     foreach ($f in Get-ChildItem (Join-Path $root 'src'), (Join-Path $root 'tests') -Include *.ps1, *.psm1 -Recurse) {

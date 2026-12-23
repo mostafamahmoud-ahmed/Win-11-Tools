@@ -213,6 +213,26 @@
         </DockPanel>
       </TabItem>
 
+      <TabItem Header="Undo" x:Name="UndoTab">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button x:Name="RestoreBackup" Content="Restore selected"/>
+            <Button x:Name="RefreshBackups" Content="Refresh"/>
+            <Button x:Name="OpenRecycleBin" Content="Open Recycle Bin"/>
+            <Button x:Name="OpenLog" Content="Open log"/>
+            <Button x:Name="OpenRestore" Content="System Restore"/>
+          </StackPanel>
+          <TextBlock DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap" Text="Removed files and folders are in the Recycle Bin. Cleanup deletes junk permanently. A restored service starts working after a restart."/>
+          <DataGrid x:Name="BackupGrid">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="When" Binding="{Binding When}" Width="150"/>
+              <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="130"/>
+              <DataGridTextColumn Header="Backup of" Binding="{Binding Name}" Width="*"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
     </TabControl>
   </DockPanel>
 </Window>

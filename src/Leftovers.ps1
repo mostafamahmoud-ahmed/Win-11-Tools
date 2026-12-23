@@ -164,7 +164,7 @@ function Find-Leftovers($Program) {
 }
 
 function Get-BackupPath([string]$Name, [string]$Extension) {
-    $dir = Join-Path $env:LOCALAPPDATA 'Win11Tools\backups'
+    $dir = Get-BackupFolder
     [IO.Directory]::CreateDirectory($dir) | Out-Null
     $safe = $Name -replace '[^\w.-]', '_'
     if ($safe.Length -gt 80) { $safe = $safe.Substring($safe.Length - 80) }

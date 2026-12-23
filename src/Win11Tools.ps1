@@ -16,6 +16,8 @@ function Say($Text) { $ui.Status.Text = "`$ $Text" }
 function Confirm($Text) { [Windows.MessageBox]::Show($window, $Text, 'Please confirm', 'YesNo', 'Warning', 'No') -eq 'Yes' }
 function ShowError($Text) {
     Say "error: $Text"
+    # Automated test run: report and stop instead of waiting at a message box.
+    if ($env:WIN11TOOLS_SMOKE) { [Console]::Error.WriteLine("error: $Text"); [Environment]::Exit(1) }
     [Windows.MessageBox]::Show($window, "$Text", 'Something went wrong', 'OK', 'Error') | Out-Null
 }
 
@@ -54,6 +56,18 @@ $timer.Add_Tick({
     } catch { ShowError $_.Exception.Message }
     finally { $finished.Ps.Dispose(); $finished.Space.Dispose() }
 })
+
+# Makes a restore point, then runs $Action with $Argument.
+function Invoke-Protected([string]$Reason, $Argument, [scriptblock]$Action) {
+    $script:protected = @{ Argument = $Argument; Action = $Action }
+    Start-Work 'creating a restore point' { param($r) New-SafetyPoint $r } $Reason {
+        param($r)
+        if ($r[-1] -eq 'Unavailable' -and -not (Confirm "Windows could not create a restore point (System Protection may be off).`n`nContinue without it?")) {
+            Say 'cancelled'; return
+        }
+        & $script:protected.Action $script:protected.Argument
+    }
+}
 
 # --- Speed ---
 function Update-Speed {
@@ -130,14 +144,17 @@ $ui.Uninstall.Add_Click({
     if (-not $program) { Say 'select a program first'; return }
     if (-not (Confirm "Uninstall '$($program.Name)'?")) { return }
     $script:removed = $program
-    Start-Work "uninstalling $($program.Name) (follow its own window)" {
-        param($p)
-        Uninstall-Program $p
-        Find-Leftovers $p
-    } $program {
-        param($r)
-        Show-Leftovers $r[-1]
-        Update-Programs $script:leftoverMessage
+    Invoke-Protected "uninstall $($program.Name)" $program {
+        param($program)
+        Start-Work "uninstalling $($program.Name) (follow its own window)" {
+            param($p)
+            Uninstall-Program $p
+            Find-Leftovers $p
+        } $program {
+            param($r)
+            Show-Leftovers $r[-1]
+            Update-Programs $script:leftoverMessage
+        }
     }
 })
 
@@ -170,22 +187,25 @@ $ui.RemoveLeftovers.Add_Click({
     $list = ($picked | Select-Object -First 15 | ForEach-Object { "  $($_.Type): $($_.Path) $($_.Name)" }) -join "`n"
     if ($picked.Count -gt 15) { $list += "`n  ... and $($picked.Count - 15) more" }
     if (-not (Confirm "Remove these?`n`n$list`n`nFolders may hold your settings or saved files. They go to the Recycle Bin; registry entries are backed up first.")) { return }
-    Start-Work 'removing leftovers' {
-        param($items)
-        # Stop services and tasks first so their files are free to remove.
-        $order = 'Service', 'Scheduled task', 'Startup value', 'Shortcut', 'Folder', 'Registry key'
-        foreach ($i in $items | Sort-Object { [array]::IndexOf($order, $_.Type) }) {
-            $problem = ''
-            try { Remove-Leftover $i } catch { $problem = $_.Exception.Message }
-            [pscustomobject]@{ Key = "$($i.Type)|$($i.Path)|$($i.Name)"; Problem = $problem }
+    Invoke-Protected 'remove leftovers' $picked {
+        param($picked)
+        Start-Work 'removing leftovers' {
+            param($items)
+            # Stop services and tasks first so their files are free to remove.
+            $order = 'Service', 'Scheduled task', 'Startup value', 'Shortcut', 'Folder', 'Registry key'
+            foreach ($i in $items | Sort-Object { [array]::IndexOf($order, $_.Type) }) {
+                $problem = ''
+                try { Remove-Leftover $i } catch { $problem = $_.Exception.Message }
+                [pscustomobject]@{ Key = "$($i.Type)|$($i.Path)|$($i.Name)"; Problem = $problem }
+            }
+        } $picked {
+            param($r)
+            $done = @($r | Where-Object { -not $_.Problem } | ForEach-Object { $_.Key })
+            $ui.LeftoverGrid.ItemsSource = @($ui.LeftoverGrid.ItemsSource | Where-Object { $done -notcontains "$($_.Type)|$($_.Path)|$($_.Name)" })
+            $failed = @($r | Where-Object { $_.Problem })
+            Say "removed $($done.Count), failed $($failed.Count)"
+            if ($failed) { ShowError (($failed | Select-Object -First 5 | ForEach-Object { $_.Problem }) -join "`n") }
         }
-    } $picked {
-        param($r)
-        $done = @($r | Where-Object { -not $_.Problem } | ForEach-Object { $_.Key })
-        $ui.LeftoverGrid.ItemsSource = @($ui.LeftoverGrid.ItemsSource | Where-Object { $done -notcontains "$($_.Type)|$($_.Path)|$($_.Name)" })
-        $failed = @($r | Where-Object { $_.Problem })
-        Say "removed $($done.Count), failed $($failed.Count)"
-        if ($failed) { ShowError (($failed | Select-Object -First 5 | ForEach-Object { $_.Problem }) -join "`n") }
     }
 })
 
@@ -234,5 +254,38 @@ $ui.CheckNetwork.Add_Click({
     }
 })
 
-$window.Add_ContentRendered({ Update-Speed })
+# --- Undo ---
+function Update-Backups { $ui.BackupGrid.ItemsSource = @(Get-Backups) }
+$ui.RefreshBackups.Add_Click({ Update-Backups })
+$ui.RestoreBackup.Add_Click({
+    $backup = $ui.BackupGrid.SelectedItem
+    if (-not $backup) { Say 'select a backup first'; return }
+    if (-not (Confirm "Restore this $($backup.Type) backup?`n`n$($backup.File)")) { return }
+    try { Restore-Backup $backup; Say "restored $($backup.Name)" } catch { ShowError $_.Exception.Message }
+})
+$ui.OpenRecycleBin.Add_Click({ Start-Process explorer.exe 'shell:RecycleBinFolder' })
+$ui.OpenRestore.Add_Click({ Start-Process rstrui.exe })
+$ui.OpenLog.Add_Click({
+    $log = Join-Path $env:LOCALAPPDATA 'Win11Tools\actions.log'
+    if (Test-Path -LiteralPath $log) { Start-Process notepad.exe "`"$log`"" } else { Say 'nothing logged yet' }
+})
+$ui.Tabs.Add_SelectionChanged({
+    if ($_.Source -eq $ui.Tabs -and $ui.Tabs.SelectedItem -eq $ui.UndoTab) { Update-Backups }
+})
+
+$window.Add_ContentRendered({
+    Update-Speed
+    if ($env:WIN11TOOLS_SMOKE) {
+        # Close once the first load has finished, after showing every tab.
+        $closer = New-Object Windows.Threading.DispatcherTimer
+        $closer.Interval = [TimeSpan]::FromSeconds(3)
+        $closer.Add_Tick({
+            if ($script:job) { return }
+            foreach ($tab in $ui.Tabs.Items) { $ui.Tabs.SelectedItem = $tab; $window.UpdateLayout() }
+            Write-Host "window ok, $(@($ui.ProcessGrid.ItemsSource).Count) processes listed"
+            $window.Close()
+        })
+        $closer.Start()
+    }
+})
 $null = $window.ShowDialog()
