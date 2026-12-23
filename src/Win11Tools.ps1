@@ -356,7 +356,7 @@ $window.Add_ContentRendered({
         $closer.Interval = [TimeSpan]::FromSeconds(3)
         $closer.Add_Tick({
             if ($script:job) { return }
-            $closer.Stop()
+            $this.Stop()
             if ($env:WIN11TOOLS_SHOT) { Save-Screenshot (Join-Path $env:WIN11TOOLS_SHOT "home-$language.png") }
             foreach ($tab in $ui.Tabs.Items) { $ui.Tabs.SelectedItem = $tab; $window.UpdateLayout() }
             if ($env:WIN11TOOLS_SHOT) { $ui.Tabs.SelectedItem = $ui.CleanupTab; Save-Screenshot (Join-Path $env:WIN11TOOLS_SHOT "cleanup-$language.png") }
