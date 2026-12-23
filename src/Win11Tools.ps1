@@ -1,0 +1,170 @@
+# Window for Win 11 Tools. Start it with Win11Tools.bat (asks for admin).
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
+$module = Join-Path $PSScriptRoot 'Core.psm1'
+Import-Module $module -Force
+
+[xml]$xaml = Get-Content -Raw (Join-Path $PSScriptRoot 'ui.xaml')
+$window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
+$ui = @{}
+foreach ($node in $xaml.SelectNodes('//*')) {
+    $name = $node.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml')
+    if ($name -and $window.FindName($name)) { $ui[$name] = $window.FindName($name) }
+}
+
+function Say($Text) { $ui.Status.Text = "`$ $Text" }
+function Confirm($Text) { [Windows.MessageBox]::Show($window, $Text, 'Please confirm', 'YesNo', 'Warning', 'No') -eq 'Yes' }
+function ShowError($Text) {
+    Say "error: $Text"
+    [Windows.MessageBox]::Show($window, "$Text", 'Something went wrong', 'OK', 'Error') | Out-Null
+}
+
+# One background job at a time, so the window never freezes.
+$script:job = $null
+$timer = New-Object Windows.Threading.DispatcherTimer
+$timer.Interval = [TimeSpan]::FromMilliseconds(150)
+function Start-Work([string]$Message, [scriptblock]$Work, $Argument, [scriptblock]$Done) {
+    if ($script:job) { return }
+    $space = [runspacefactory]::CreateRunspace()
+    $space.ApartmentState = 'STA'
+    $space.Open()
+    $ps = [powershell]::Create()
+    $ps.Runspace = $space
+    $null = $ps.AddScript({
+        param($module, $work, $argument)
+        $ErrorActionPreference = 'Stop'
+        Import-Module $module
+        & ([scriptblock]::Create($work)) $argument
+    }).AddArgument($module).AddArgument($Work.ToString()).AddArgument($Argument)
+    $script:job = @{ Ps = $ps; Space = $space; Handle = $ps.BeginInvoke(); Done = $Done }
+    $ui.Tabs.IsEnabled = $false
+    Say "$Message ..."
+    $timer.Start()
+}
+$timer.Add_Tick({
+    if (-not $script:job -or -not $script:job.Handle.IsCompleted) { return }
+    $timer.Stop()
+    $finished = $script:job
+    $script:job = $null
+    $ui.Tabs.IsEnabled = $true
+    try {
+        $result = @($finished.Ps.EndInvoke($finished.Handle))
+        Say 'done'
+        & $finished.Done $result
+    } catch { ShowError $_.Exception.Message }
+    finally { $finished.Ps.Dispose(); $finished.Space.Dispose() }
+})
+
+# --- Speed ---
+function Update-Speed {
+    Start-Work 'reading system' {
+        @{ Stats = Get-SystemStats; Startup = @(Get-StartupApps) }
+    } $null {
+        param($r)
+        $s = $r[0].Stats
+        $ui.Stats.Text = "CPU $($s.Cpu)   RAM $($s.Ram)   Disk $($s.Disk)"
+        $ui.ProcessGrid.ItemsSource = @($s.Processes)
+        $ui.StartupGrid.ItemsSource = @($r[0].Startup)
+    }
+}
+$ui.RefreshSpeed.Add_Click({ Update-Speed })
+$ui.ToggleStartup.Add_Click({
+    $app = $ui.StartupGrid.SelectedItem
+    if (-not $app) { Say 'select a startup app first'; return }
+    $word = 'on'; if ($app.Enabled) { $word = 'off' }
+    if (-not (Confirm "Turn $word '$($app.Name)' at startup? You can switch it back here.")) { return }
+    try { Set-StartupApp $app (-not $app.Enabled); Update-Speed } catch { ShowError $_.Exception.Message }
+})
+
+# --- Cleanup ---
+function Update-Cleanup([string]$Message) {
+    $script:cleanMessage = $Message
+    Start-Work 'measuring junk' {
+        foreach ($t in Get-CleanupTargets) {
+            $bytes = Measure-CleanupTarget $t
+            [pscustomobject]@{ Selected = $false; Name = $t.Name; Bytes = $bytes; Size = Format-Size $bytes; Target = $t }
+        }
+    } $null {
+        param($r)
+        $ui.CleanupGrid.ItemsSource = @($r)
+        if ($script:cleanMessage) { Say $script:cleanMessage }
+    }
+}
+$ui.ScanCleanup.Add_Click({ Update-Cleanup '' })
+$ui.RunCleanup.Add_Click({
+    $picked = @($ui.CleanupGrid.ItemsSource | Where-Object { $_.Selected })
+    if (-not $picked) { Say 'scan, then tick what to clean'; return }
+    $list = ($picked | ForEach-Object { "  $($_.Name): $($_.Size)" }) -join "`n"
+    if (-not (Confirm "Permanently delete:`n`n$list`n`nContinue?")) { return }
+    Start-Work 'cleaning' {
+        param($targets)
+        [long]$freed = 0; $failed = 0
+        foreach ($t in $targets) { $r = Clear-CleanupTarget $t; $freed += $r.Freed; $failed += $r.Failed }
+        "freed $(Format-Size $freed), skipped $failed files in use"
+    } @($picked | ForEach-Object { $_.Target }) {
+        param($r)
+        Update-Cleanup $r[0]
+    }
+})
+
+# --- Programs ---
+$script:programs = @()
+function Show-Programs {
+    $text = $ui.Search.Text
+    $ui.ProgramGrid.ItemsSource = @($script:programs | Where-Object { ([string]$_.Name).IndexOf($text, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
+}
+function Update-Programs {
+    Start-Work 'listing programs' { Get-InstalledPrograms } $null {
+        param($r)
+        $script:programs = @($r)
+        Show-Programs
+        Say "$($script:programs.Count) programs"
+    }
+}
+$ui.LoadPrograms.Add_Click({ Update-Programs })
+$ui.Search.Add_TextChanged({ Show-Programs })
+$ui.Uninstall.Add_Click({
+    $program = $ui.ProgramGrid.SelectedItem
+    if (-not $program) { Say 'select a program first'; return }
+    if (-not (Confirm "Uninstall '$($program.Name)'?")) { return }
+    Start-Work "uninstalling $($program.Name) (follow its own window)" {
+        param($p)
+        Uninstall-Program $p
+    } $program { Update-Programs }
+})
+
+# --- Large files ---
+$ui.Folder.Text = [string]$env:USERPROFILE
+$ui.Browse.Add_Click({
+    $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+    if ($dialog.ShowDialog() -eq 'OK') { $ui.Folder.Text = $dialog.SelectedPath }
+})
+$ui.ScanLarge.Add_Click({
+    $folder = $ui.Folder.Text.Trim()
+    if (-not $folder -or -not (Test-Path -LiteralPath $folder -PathType Container)) { Say 'choose an existing folder'; return }
+    Start-Work "scanning $folder (a whole drive takes minutes)" {
+        param($path)
+        Get-LargeFiles $path
+    } $folder {
+        param($r)
+        $ui.LargeGrid.ItemsSource = @($r)
+        Say "$($r.Count) largest files"
+    }
+})
+$ui.OpenLocation.Add_Click({
+    $file = $ui.LargeGrid.SelectedItem
+    if ($file) { Start-Process explorer.exe -ArgumentList "/select,`"$($file.Path)`"" }
+})
+$ui.Recycle.Add_Click({
+    $file = $ui.LargeGrid.SelectedItem
+    if (-not $file) { Say 'select a file first'; return }
+    if (-not (Confirm "Send to Recycle Bin?`n`n$($file.Path)`n$($file.Size)")) { return }
+    try {
+        Remove-ToRecycleBin $file.Path
+        $ui.LargeGrid.ItemsSource = @($ui.LargeGrid.ItemsSource | Where-Object { $_.Path -ne $file.Path })
+        Say 'sent to Recycle Bin (empty it to free the space)'
+    } catch { ShowError $_.Exception.Message }
+})
+
+$window.Add_ContentRendered({ Update-Speed })
+$null = $window.ShowDialog()

@@ -1,1 +1,22 @@
 # Win-11-Tools
+
+Speed up and tidy a Windows 11 PC from one dark, terminal-style window. Uses only what Windows 11 already has.
+
+## Run
+Download the whole folder, then double-click `Win11Tools.bat` and accept the admin prompt.
+
+## Tabs
+| Tab | What it does |
+|---|---|
+| Speed | CPU, RAM, disk, heaviest processes; turn startup apps off and back on |
+| Cleanup | Temp files, Windows Update leftovers, Edge/Chrome/Firefox caches, Recycle Bin: scan, tick, clean |
+| Programs | Search installed apps and uninstall them with their own uninstaller |
+| Large files | The 100 biggest files in a drive or folder; open location or send to Recycle Bin |
+
+Cleanup deletes permanently. Every removal is logged in `%LOCALAPPDATA%\Win11Tools\actions.log`.
+
+## Tests
+`powershell -ExecutionPolicy Bypass -File tests\Run-Tests.ps1`
+
+Note: the logic is tested with PowerShell 7 on Linux. The window and the Windows-only parts
+(startup apps, program list, Recycle Bin, system stats) have not been run on Windows yet.
