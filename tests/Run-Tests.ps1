@@ -181,6 +181,38 @@ Test 'command lines are matched to folders by path, not by prefix' {
 }
 foreach ($n in $saved.Keys) { [Environment]::SetEnvironmentVariable($n, $saved[$n]) }
 
+# --- network ---
+function Facts($change) {
+    $f = @{ Adapter = 'Wi-Fi'; Ip = '192.168.1.5'; Gateway = '192.168.1.1'; GatewayOk = $true; Sent = 10; Received = 10; AverageMs = 20; Dns = $true; Web = 'ok'; Proxy = ''; Signal = 80 }
+    foreach ($k in $change.Keys) { $f[$k] = $change[$k] }
+    $f
+}
+function Status($facts, $check) { (Get-NetworkReport $facts | Where-Object { $_.Check -eq $check }).Status }
+Test 'healthy network has no problems' {
+    Eq @(Get-NetworkReport (Facts @{}) | Where-Object { $_.Status -ne 'OK' }).Count 0
+}
+Test 'no adapter, no address, self-assigned address' {
+    $r = @(Get-NetworkReport (Facts @{ Adapter = '' }))
+    Eq $r.Count 1; Eq $r[0].Status 'Problem'
+    Eq (Status (Facts @{ Ip = '169.254.3.4' }) 'IP address') 'Problem'
+    Eq (Status (Facts @{ Ip = '' }) 'IP address') 'Problem'
+}
+Test 'blocked ping is only a warning when the web works' {
+    Eq (Status (Facts @{ GatewayOk = $false }) 'Router') 'Warning'
+    Eq (Status (Facts @{ Received = 0 }) 'Internet ping') 'Warning'
+    Eq (Status (Facts @{ Received = 0; Web = 'fail' }) 'Internet ping') 'Problem'
+    Eq (Status (Facts @{ GatewayOk = $false; Web = 'fail' }) 'Router') 'Problem'
+}
+Test 'DNS, sign-in page, loss, slow reply, weak Wi-Fi, proxy' {
+    Eq (Status (Facts @{ Dns = $false; Web = 'fail' }) 'Name lookup (DNS)') 'Problem'
+    Eq (Status (Facts @{ Web = 'portal' }) 'Web access') 'Problem'
+    Eq (Status (Facts @{ Received = 8 }) 'Internet ping') 'Warning'
+    Eq (Status (Facts @{ AverageMs = 250 }) 'Internet ping') 'Warning'
+    Eq (Status (Facts @{ Signal = 30 }) 'Wi-Fi signal') 'Warning'
+    Eq (Status (Facts @{ Proxy = 'host:8080' }) 'Proxy') 'Warning'
+    Eq (Status (Facts @{ Signal = $null }) 'Wi-Fi signal') $null
+}
+
 # --- window ---
 Test 'all scripts parse and are ASCII' {
     foreach ($f in Get-ChildItem (Join-Path $root 'src'), (Join-Path $root 'tests') -Include *.ps1, *.psm1 -Recurse) {

@@ -196,6 +196,23 @@
         </DockPanel>
       </TabItem>
 
+      <TabItem Header="Network">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button x:Name="CheckNetwork" Content="Check network"/>
+            <TextBlock x:Name="NetworkSummary" VerticalAlignment="Center" Text="Takes up to 30 seconds. Changes nothing."/>
+          </StackPanel>
+          <DataGrid x:Name="NetworkGrid">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Check" Binding="{Binding Check}" Width="160"/>
+              <DataGridTextColumn Header="Result" Binding="{Binding Status}" Width="90"/>
+              <DataGridTextColumn Header="Found" Binding="{Binding Detail}" Width="260"/>
+              <DataGridTextColumn Header="What to try" Binding="{Binding Advice}" Width="*"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
     </TabControl>
   </DockPanel>
 </Window>

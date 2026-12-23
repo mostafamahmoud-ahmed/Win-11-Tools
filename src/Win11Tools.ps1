@@ -223,5 +223,16 @@ $ui.Recycle.Add_Click({
     } catch { ShowError $_.Exception.Message }
 })
 
+# --- Network ---
+$ui.CheckNetwork.Add_Click({
+    Start-Work 'checking network' { Get-NetworkReport (Get-NetworkFacts) } $null {
+        param($r)
+        $ui.NetworkGrid.ItemsSource = @($r)
+        $problems = @($r | Where-Object { $_.Status -eq 'Problem' }).Count
+        $warnings = @($r | Where-Object { $_.Status -eq 'Warning' }).Count
+        $ui.NetworkSummary.Text = "$problems problems, $warnings warnings"
+    }
+})
+
 $window.Add_ContentRendered({ Update-Speed })
 $null = $window.ShowDialog()

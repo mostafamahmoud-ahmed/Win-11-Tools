@@ -282,3 +282,4 @@ function Get-SystemStats {
 }
 
 . (Join-Path $PSScriptRoot 'Leftovers.ps1')
+. (Join-Path $PSScriptRoot 'Network.ps1')

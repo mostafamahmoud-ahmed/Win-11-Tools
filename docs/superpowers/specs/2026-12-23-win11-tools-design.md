@@ -39,3 +39,7 @@ System Restore point (also rolls back unrelated changes).
 - Matches exact names or paths only; anything shared with another installed program is left out.
 - Changes the "no registry cleaning" rule: only keys of the program just uninstalled.
 - Store apps are skipped: Windows removes their data itself.
+
+## Addition: network check (requested 2026-12-23)
+A Network tab that diagnoses only: adapter, IP, router, internet ping, DNS, web/sign-in page,
+proxy, Wi-Fi signal. Builder's calls: no automatic fixes; ping 1.1.1.1; Windows' own web test page.
