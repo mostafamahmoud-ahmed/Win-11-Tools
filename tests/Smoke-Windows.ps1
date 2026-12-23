@@ -30,6 +30,7 @@ Step 'leftover scan of a made-up program' {
 }
 Step 'startup app off and on' {
     $run = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+    if (-not (Test-Path $run)) { New-Item -Path $run -Force | Out-Null }
     Set-ItemProperty $run -Name W11TSmoke -Value 'cmd.exe /c exit'
     try {
         $find = { Get-StartupApps | Where-Object { $_.Name -eq 'W11TSmoke' } }
@@ -47,5 +48,29 @@ Step 'window opens and loads' {
     if ($LASTEXITCODE -ne 0 -or $out -notmatch 'window ok') { throw $out }
     $out.Trim()
 }
+Step 'window opens in Arabic' {
+    $env:WIN11TOOLS_LANG = 'ar'
+    $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $root 'src\Win11Tools.ps1') 2>&1 | Out-String
+    Remove-Item Env:\WIN11TOOLS_LANG
+    if ($LASTEXITCODE -ne 0 -or $out -notmatch 'window ok') { throw $out }
+}
+Step 'health score' { $h = Get-HealthScore (Get-HealthFacts); "$($h.Score)/100" }
+Step 'folder sizes and duplicates' { "$(@(Get-FolderSizes $env:TEMP).Count) folders, $(@(Get-DuplicateFiles $env:TEMP).Count) duplicate files" }
+Step 'install snapshot notices a new key' {
+    $before = Get-Snapshot
+    New-Item -Path 'HKCU:\SOFTWARE\W11TTrack' -Force | Out-Null
+    try {
+        $new = @(Compare-Snapshot $before (Get-Snapshot))
+        if (-not ($new | Where-Object { $_.Path -eq 'HKCU:\SOFTWARE\W11TTrack' })) { throw "missed; got $($new.Count) items" }
+        "$($before.Count) entries, $($new.Count) new"
+    } finally { Remove-Item 'HKCU:\SOFTWARE\W11TTrack' }
+}
+Step 'weekly auto-clean on and off' {
+    Set-AutoClean $true
+    if (-not (Test-AutoClean)) { throw 'task not created' }
+    Set-AutoClean $false
+    if (Test-AutoClean) { throw 'task not removed' }
+}
+Step 'winget table' { if (Get-Command winget.exe -ErrorAction SilentlyContinue) { "$(@(Get-AppUpdates).Count) updates" } else { 'winget not on this machine' } }
 if ($script:failed) { Write-Host "$script:failed failed"; exit 1 }
 Write-Host 'all passed'

@@ -270,6 +270,85 @@ Test 'only files from the backup folder can be restored' {
     catch { if ("$_" -notmatch 'not a backup') { throw } }
 }
 
+# --- health, extras, tracking, language ---
+Test 'health score drops with each problem and never goes below zero' {
+    $good = @{ DiskFreePercent = 50; JunkBytes = 100MB; StartupCount = 4; RamUsedPercent = 50; BadDisks = @(); UptimeDays = 1; RebootPending = $false }
+    Eq (Get-HealthScore $good).Score 100
+    $bad = @{ DiskFreePercent = 3; JunkBytes = 9GB; StartupCount = 30; RamUsedPercent = 95; BadDisks = @('SSD: Unhealthy'); UptimeDays = 40; RebootPending = $true }
+    $r = Get-HealthScore $bad
+    Eq $r.Score 0
+    Eq @($r.Items | Where-Object { $_.Points -gt 0 }).Count 7
+}
+Test 'report escapes names' {
+    $html = ConvertTo-HealthHtml (Get-HealthScore @{ DiskFreePercent = 50; JunkBytes = 0; StartupCount = 1; RamUsedPercent = 10; BadDisks = @('<b>x'); UptimeDays = 1; RebootPending = $false }) 'PC<1>'
+    if ($html -match '<b>x' -or $html -match 'PC<1>') { throw 'not escaped' }
+}
+Test 'startup advice' {
+    Eq (Get-StartupAdvice 'SecurityHealth' 'x').Verdict 'Keep'
+    Eq (Get-StartupAdvice 'Spotify' 'x').Verdict 'Safe to turn off'
+    Eq (Get-StartupAdvice 'OneDrive' 'x').Verdict 'Your choice'
+    Eq (Get-StartupAdvice 'Zorg' 'x').Verdict 'Check first'
+}
+Test 'folder sizes, largest first' {
+    $d = Join-Path $work 'sizes'
+    New-File (Join-Path $d 'a/1') 10; New-File (Join-Path $d 'b/c/2') 90; New-File (Join-Path $d 'loose') 5
+    $r = @(Get-FolderSizes $d)
+    Eq $r.Count 2; Eq $r[0].Bytes 90; Eq (Split-Path $r[1].Path -Leaf) 'a'
+}
+Test 'duplicates need the same content, not just the same size' {
+    $d = Join-Path $work 'dup'
+    New-File (Join-Path $d 'a') 2000; New-File (Join-Path $d 'sub/b [1]') 2000
+    New-File (Join-Path $d 'c') 2000; [IO.File]::WriteAllText((Join-Path $d 'c'), ('x' * 2000))
+    $r = @(Get-DuplicateFiles $d -MinBytes 1000)
+    Eq $r.Count 2; Eq $r[0].Group $r[1].Group
+}
+Test 'auto-clean removes only old files' {
+    $d = Join-Path $work 'old'
+    New-File (Join-Path $d 'new.tmp') 3; New-File (Join-Path $d 'x/old.tmp') 4
+    (Get-Item -LiteralPath (Join-Path $d 'x/old.tmp')).LastWriteTime = (Get-Date).AddDays(-30)
+    Eq (Clear-Folder $d -OlderThanDays 7).Freed 4
+    Eq (Test-Path -LiteralPath (Join-Path $d 'new.tmp')) $true
+}
+Test 'winget table is read by column position' {
+    $lines = @(
+        'Name            Id              Version  Available Source',
+        '---------------------------------------------------------',
+        '7-Zip 23 (x64)  7zip.7zip       23.01    24.08     winget',
+        'Long Name App   Vendor.Trunca~  1.0      2.0       winget',
+        '2 upgrades available.') -replace '~', [string][char]0x2026
+    $r = @(ConvertFrom-WingetTable $lines)
+    Eq $r.Count 2; Eq $r[0].Id '7zip.7zip'; Eq $r[0].Available '24.08'; Eq $r[0].Name '7-Zip 23 (x64)'
+    Eq $r[1].Id ''
+}
+Test 'install tracking keeps what is new and drops shared places' {
+    $pfiles = Join-Path $work 'track'
+    $old = [Environment]::GetEnvironmentVariable('ProgramFiles')
+    [Environment]::SetEnvironmentVariable('ProgramFiles', $pfiles)
+    try {
+        $before = @("Folder|$(Join-Path $pfiles 'Old')|")
+        $after = $before + @(
+            "Folder|$(Join-Path $pfiles 'New')|", "Folder|$(Join-Path $pfiles 'New/bin')|", "Folder|$(Join-Path $pfiles 'Microsoft/Thing')|",
+            'Registry key|HKLM:\SOFTWARE\Vendor|', 'Registry key|HKLM:\SOFTWARE\Vendor\App|', 'Registry key|HKLM:\SOFTWARE\Microsoft\X|', 'Service|c:\new\s.exe|NewSvc')
+        $r = @(Compare-Snapshot $before $after)
+        Eq $r.Count 3
+        Eq @($r | Where-Object { $_.Type -eq 'Folder' })[0].Path (Join-Path $pfiles 'New')
+    } finally { [Environment]::SetEnvironmentVariable('ProgramFiles', $old) }
+}
+Test 'every visible text has an Arabic translation with the same placeholders' {
+    $ar = Get-Translations 'ar'
+    [xml]$x = Get-Content -Raw (Join-Path $root 'src/ui.xaml')
+    $texts = @(Get-XamlTexts $x | ForEach-Object { $_.Value })
+    foreach ($f in Get-ChildItem (Join-Path $root 'src') -Filter *.ps1) {
+        $texts += [regex]::Matches((Get-Content -Raw $f.FullName), "\bT '((?:[^']|'')*)'") | ForEach-Object { $_.Groups[1].Value.Replace("''", "'") }
+    }
+    foreach ($t in $texts) {
+        if (-not $ar.ContainsKey($t)) { throw "no Arabic for: $t" }
+        $want = ([regex]::Matches($t, '\{\d\}') | ForEach-Object { $_.Value } | Sort-Object) -join ''
+        $got = ([regex]::Matches($ar[$t], '\{\d\}') | ForEach-Object { $_.Value } | Sort-Object) -join ''
+        Eq $got $want
+    }
+}
+
 # --- window ---
 Test 'all scripts parse and are ASCII' {
     foreach ($f in Get-ChildItem (Join-Path $root 'src'), (Join-Path $root 'tests') -Include *.ps1, *.psm1 -Recurse) {
@@ -282,7 +361,7 @@ Test 'all scripts parse and are ASCII' {
 Test 'ui.xaml is well formed and has every control the script uses' {
     [xml]$xaml = Get-Content -Raw (Join-Path $root 'src/ui.xaml')
     $names = @($xaml.SelectNodes('//*') | ForEach-Object { $_.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml') } | Where-Object { $_ })
-    $used = [regex]::Matches((Get-Content -Raw (Join-Path $root 'src/Win11Tools.ps1')), '\$ui\.(\w+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
+    $used = [regex]::Matches(((Get-ChildItem (Join-Path $root 'src') -Filter *.ps1 | Get-Content -Raw) -join "`n"), '\$ui\.(\w+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
     if (-not $used) { throw 'script uses no controls' }
     foreach ($u in $used) { if ($names -cnotcontains $u) { throw "missing control $u" } }
 }

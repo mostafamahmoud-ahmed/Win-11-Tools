@@ -15,6 +15,8 @@ The file check catches damaged or edited files. It is not a digital signature: s
 ## Tabs
 | Tab | What it does |
 |---|---|
+| Health | Score out of 100 with advice, compared with last time; save an HTML report |
+| Updates | App updates through Windows `winget` |
 | Speed | CPU, RAM, disk, heaviest processes; turn startup apps off and back on |
 | Cleanup | Temp files, Windows Update leftovers, Edge/Chrome/Firefox caches, Recycle Bin: scan, tick, clean |
 | Programs | Search installed apps and uninstall them with their own uninstaller |
@@ -30,6 +32,13 @@ Removed folders go to the Recycle Bin; registry keys and tasks are backed up in 
 Before an uninstall or leftover removal the tool makes a Windows restore point, and asks first if it cannot.
 
 Cleanup deletes permanently. Every removal is logged in `%LOCALAPPDATA%\Win11Tools\actions.log`.
+
+## More
+- **Arabic:** button at the bottom right. Check results and table values stay in English.
+- **Weekly auto-clean:** Cleanup tab; your temp files older than 7 days.
+- **Track an install:** Leftovers tab; run an installer through the tool to record what it adds.
+- **Report for many PCs:** `powershell -ExecutionPolicy Bypass -File src\Report.ps1 -Path report.html`
+- [Privacy](PRIVACY.md)
 
 ## Signing
 With a code-signing certificate in your store, run `tools\Sign-Release.ps1`. It signs the PowerShell files and

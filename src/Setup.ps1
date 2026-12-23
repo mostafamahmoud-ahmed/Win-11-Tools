@@ -3,7 +3,7 @@
 $script:InstallName = 'Win11Tools'
 
 function Get-PackageFiles([string]$Root) {
-    'Install.bat', 'Win11Tools.bat', 'README.md'
+    'Install.bat', 'Win11Tools.bat', 'README.md', 'PRIVACY.md'
     Get-ChildItem -LiteralPath (Join-Path $Root 'src') -File | Sort-Object Name | ForEach-Object { "src/$($_.Name)" }
 }
 

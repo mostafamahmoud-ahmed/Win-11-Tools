@@ -79,12 +79,13 @@ function Measure-Folder([string]$Path) {
 }
 
 # Deletes the contents of a folder, never the folder itself.
-function Clear-Folder([string]$Path) {
+function Clear-Folder([string]$Path, [int]$OlderThanDays = 0) {
+    $limit = (Get-Date).AddDays(-$OlderThanDays)
     if (-not (Test-SafeCleanPath $Path)) { throw "Refusing to clean unsafe path '$Path'" }
     [long]$freed = 0; $failed = 0
     $entries = @(Get-TreeEntries $Path)
     foreach ($f in $entries) {
-        if ($f -isnot [IO.FileInfo]) { continue }
+        if ($f -isnot [IO.FileInfo] -or ($OlderThanDays -and $f.LastWriteTime -gt $limit)) { continue }
         $size = $f.Length
         try {
             if ($f.IsReadOnly) { $f.IsReadOnly = $false }
@@ -93,7 +94,7 @@ function Clear-Folder([string]$Path) {
     }
     # Deepest first; non-recursive delete only removes folders that are now empty.
     $dirs = $entries | Where-Object { $_ -is [IO.DirectoryInfo] } | Sort-Object { $_.FullName.Length } -Descending
-    foreach ($d in $dirs) { try { $d.Delete() } catch { } }
+    if (-not $OlderThanDays) { foreach ($d in $dirs) { try { $d.Delete() } catch { } } }
     Write-ActionLog "Cleaned $Path : freed $(Format-Size $freed), $failed in use or denied"
     [pscustomobject]@{ Freed = $freed; Failed = $failed }
 }
@@ -250,7 +251,8 @@ function Get-StartupApps {
         if ($key) { $value = $key.GetValue($a.Name) }
         $enabled = (-not $value) -or ($value[0] % 2 -eq 0)
         $state = 'On'; if (-not $enabled) { $state = 'Off' }
-        [pscustomobject]@{ Name = $a.Name; State = $state; Command = $a.Command; Enabled = $enabled; ApprovedKey = $a.ApprovedKey }
+        $advice = Get-StartupAdvice $a.Name $a.Command
+        [pscustomobject]@{ Name = $a.Name; State = $state; Advice = "$($advice.Verdict): $($advice.Why)"; Command = $a.Command; Enabled = $enabled; ApprovedKey = $a.ApprovedKey }
     }
 }
 
@@ -284,3 +286,4 @@ function Get-SystemStats {
 . (Join-Path $PSScriptRoot 'Leftovers.ps1')
 . (Join-Path $PSScriptRoot 'Network.ps1')
 . (Join-Path $PSScriptRoot 'Safety.ps1')
+foreach ($part in 'Health', 'Extras', 'Tracking', 'Language') { . (Join-Path $PSScriptRoot "$part.ps1") }
