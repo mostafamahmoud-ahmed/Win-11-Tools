@@ -10,7 +10,20 @@ $script:words = Get-Translations $language
 function T([string]$Text) { if ($script:words.ContainsKey($Text)) { $script:words[$Text] } else { $Text } }
 foreach ($attribute in @(Get-XamlTexts $xaml)) { $attribute.Value = T $attribute.Value }
 if ($language -eq 'ar') { $xaml.DocumentElement.SetAttribute('FlowDirection', 'RightToLeft') }
+# Own taskbar identity and a dark title bar. Cosmetic, so failures are ignored.
+try {
+    Add-Type -Namespace W11 -Name Native -MemberDefinition '[DllImport("shell32.dll")] public static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id); [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(System.IntPtr hwnd, int attribute, ref int value, int size);'
+    $null = [W11.Native]::SetCurrentProcessExplicitAppUserModelID('Win11Tools.App')
+} catch { }
 $window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
+$window.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $PSScriptRoot 'app.ico'))
+$window.Add_SourceInitialized({
+    try {
+        $on = 1
+        $handle = (New-Object Windows.Interop.WindowInteropHelper $window).Handle
+        $null = [W11.Native]::DwmSetWindowAttribute($handle, 20, [ref]$on, 4)
+    } catch { }
+})
 $ui = @{}
 foreach ($node in $xaml.SelectNodes('//*')) {
     $name = $node.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml')
@@ -310,21 +323,44 @@ $ui.OpenLog.Add_Click({
     if (Test-Path -LiteralPath $log) { Start-Process notepad.exe "`"$log`"" } else { Say (T 'nothing logged yet') }
 })
 $ui.Tabs.Add_SelectionChanged({
-    if ($_.Source -eq $ui.Tabs -and $ui.Tabs.SelectedItem -eq $ui.UndoTab) { Update-Backups }
+    if ($_.Source -ne $ui.Tabs) { return }
+    if ($ui.Tabs.SelectedItem -eq $ui.UndoTab) { Update-Backups }
+    # The Speed page fills itself the first time it is opened.
+    if ($ui.Tabs.SelectedItem -eq $ui.SpeedTab -and -not $ui.ProcessGrid.ItemsSource -and -not $env:WIN11TOOLS_SMOKE) { Update-Speed }
 })
 
 . (Join-Path $PSScriptRoot 'Ui.Extras.ps1')
 
+function Save-Screenshot([string]$File) {
+    $window.UpdateLayout()
+    $content = $window.Content
+    $width = [int]$content.ActualWidth + 28; $height = [int]$content.ActualHeight + 28
+    $visual = New-Object Windows.Media.DrawingVisual
+    $draw = $visual.RenderOpen()
+    $draw.DrawRectangle($window.Background, $null, (New-Object Windows.Rect 0, 0, $width, $height))
+    $draw.DrawRectangle((New-Object Windows.Media.VisualBrush $content), $null, (New-Object Windows.Rect 14, 14, ($width - 28), ($height - 28)))
+    $draw.Close()
+    $bitmap = New-Object Windows.Media.Imaging.RenderTargetBitmap $width, $height, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
+    $bitmap.Render($visual)
+    $png = New-Object Windows.Media.Imaging.PngBitmapEncoder
+    $png.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
+    $stream = [IO.File]::Create($File)
+    try { $png.Save($stream) } finally { $stream.Close() }
+}
+
 $window.Add_ContentRendered({
-    Update-Speed
+    Update-Home
     if ($env:WIN11TOOLS_SMOKE) {
         # Close once the first load has finished, after showing every tab.
         $closer = New-Object Windows.Threading.DispatcherTimer
         $closer.Interval = [TimeSpan]::FromSeconds(3)
         $closer.Add_Tick({
             if ($script:job) { return }
+            $closer.Stop()
+            if ($env:WIN11TOOLS_SHOT) { Save-Screenshot (Join-Path $env:WIN11TOOLS_SHOT "home-$language.png") }
             foreach ($tab in $ui.Tabs.Items) { $ui.Tabs.SelectedItem = $tab; $window.UpdateLayout() }
-            Write-Host "window ok, $(@($ui.ProcessGrid.ItemsSource).Count) processes listed"
+            if ($env:WIN11TOOLS_SHOT) { $ui.Tabs.SelectedItem = $ui.CleanupTab; Save-Screenshot (Join-Path $env:WIN11TOOLS_SHOT "cleanup-$language.png") }
+            Write-Host "window ok, score $($ui.HomeScore.Text)"
             $window.Close()
         })
         $closer.Start()

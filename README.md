@@ -13,8 +13,9 @@ Download the whole folder, then:
 The file check catches damaged or edited files. It is not a digital signature: someone who changes the files can change the list too.
 
 ## Tabs
-| Tab | What it does |
+| Page | What it does |
 |---|---|
+| Home | Health score, PC details and shortcuts to the three usual fixes |
 | Health | Score out of 100 with advice, compared with last time; save an HTML report |
 | Updates | App updates through Windows `winget` |
 | Speed | CPU, RAM, disk, heaviest processes; turn startup apps off and back on |

@@ -44,6 +44,7 @@ try {
         $link.TargetPath = Join-Path $paths.Folder 'Win11Tools.bat'
         $link.WorkingDirectory = $paths.Folder
         $link.WindowStyle = 7
+        $link.IconLocation = Join-Path $paths.Folder 'src\app.ico'
         $link.Save()
     }
     New-Item -Path $paths.Key -Force | Out-Null
@@ -52,6 +53,7 @@ try {
         DisplayName = 'Win 11 Tools'
         DisplayVersion = '1.0'
         InstallLocation = $paths.Folder
+        DisplayIcon = Join-Path $paths.Folder 'src\app.ico'
         UninstallString = "`"powershell.exe`" -NoProfile -ExecutionPolicy Bypass -File `"$uninstall`""
     }
     foreach ($n in $values.Keys) { Set-ItemProperty -LiteralPath $paths.Key -Name $n -Value $values[$n] }

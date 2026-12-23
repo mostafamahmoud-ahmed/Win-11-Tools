@@ -5,7 +5,7 @@
         WindowStartupLocation="CenterScreen">
   <Window.Resources>
     <Style TargetType="Button">
-      <Setter Property="Background" Value="#E95420"/>
+      <Setter Property="Background" Value="#5E2750"/>
       <Setter Property="Foreground" Value="White"/>
       <Setter Property="Padding" Value="12,6"/>
       <Setter Property="Margin" Value="0,0,8,0"/>
@@ -24,14 +24,53 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="#E95420"/>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Foreground" Value="#2C001E"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style TargetType="TabControl">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabControl">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="190"/><ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Border Background="#240019" CornerRadius="10" Padding="8,12">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="6,0,0,14">
+                      <Viewbox Width="34" Height="34">
+                        <Canvas Width="64" Height="64">
+                          <Rectangle Canvas.Left="2" Canvas.Top="2" Width="60" Height="60" RadiusX="14" RadiusY="14" Fill="#E95420"/>
+                          <Path Data="M17,20 L30,32 L17,44" Stroke="White" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                          <Rectangle Canvas.Left="34" Canvas.Top="40" Width="15" Height="7" RadiusX="3" RadiusY="3" Fill="White"/>
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="Win 11 Tools" FontSize="16" Margin="10,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel IsItemsHost="True"/>
+                  </StackPanel>
+                </ScrollViewer>
+              </Border>
+              <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Column="1" ContentSource="SelectedContent" Margin="22,4,4,0"/>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="TabItem">
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TabItem">
-            <Border x:Name="b" Background="#3D1131" CornerRadius="6,6,0,0" Padding="12,8" Margin="0,0,3,0">
-              <ContentPresenter ContentSource="Header" TextElement.Foreground="#EEEEEC"/>
+            <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="12,7" Margin="0,1" Cursor="Hand">
+              <ContentPresenter ContentSource="Header" TextElement.Foreground="#F3ECEF"/>
             </Border>
             <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#3D0F30"/></Trigger>
               <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="#E95420"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -50,11 +89,13 @@
       <Setter Property="CanUserAddRows" Value="False"/>
       <Setter Property="IsReadOnly" Value="True"/>
       <Setter Property="SelectionMode" Value="Single"/>
+      <Setter Property="MinRowHeight" Value="28"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
     </Style>
     <Style TargetType="DataGridColumnHeader">
       <Setter Property="Background" Value="#5E2750"/>
       <Setter Property="Foreground" Value="#8AE234"/>
-      <Setter Property="Padding" Value="8,5"/>
+      <Setter Property="Padding" Value="8,8"/>
     </Style>
     <Style TargetType="DataGridCell">
       <Setter Property="BorderThickness" Value="0"/>
@@ -75,19 +116,80 @@
     </Style>
   </Window.Resources>
 
-  <DockPanel Margin="12">
+  <DockPanel Margin="14">
     <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
       <Button x:Name="LanguageButton" DockPanel.Dock="Right" Content="Arabic" Margin="8,0,0,0"/>
       <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="Cancel" Margin="8,0,0,0" Visibility="Collapsed"/>
       <ProgressBar x:Name="Progress" DockPanel.Dock="Right" Width="160" Height="10" IsIndeterminate="True" Foreground="#E95420" Background="#2C001E" BorderThickness="0" Visibility="Collapsed"/>
       <TextBlock x:Name="Status" VerticalAlignment="Center" Foreground="#8AE234" TextTrimming="CharacterEllipsis" Text="ready"/>
     </DockPanel>
-    <TabControl x:Name="Tabs" Background="Transparent" BorderThickness="0" Padding="0,10,0,0">
+    <TabControl x:Name="Tabs">
+
+      <TabItem Header="Home" x:Name="HomeTab">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Foreground="#8AE234" Text="$ health --summary" Margin="0,6,0,14"/>
+          <TextBlock DockPanel.Dock="Bottom" x:Name="CheckedAt" Foreground="#B9A3B3" FontSize="13"/>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid Width="200" Height="200">
+                  <Ellipse Stroke="#4A1A3C" StrokeThickness="16"/>
+                  <Ellipse x:Name="Ring" Stroke="#8AE234" StrokeThickness="16" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5" Visibility="Hidden">
+                    <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                  </Ellipse>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="HomeScore" FontSize="56" FontWeight="Bold" HorizontalAlignment="Center" Text="..."/>
+                    <TextBlock Foreground="#B9A3B3" HorizontalAlignment="Center" Text="health out of 100"/>
+                  </StackPanel>
+                </Grid>
+                <Grid Grid.Column="1" Margin="36,0,0,0" VerticalAlignment="Center">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="130"/><ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="26"/><RowDefinition Height="26"/><RowDefinition Height="26"/><RowDefinition Height="26"/><RowDefinition Height="26"/>
+                  </Grid.RowDefinitions>
+                  <Border Grid.ColumnSpan="2" BorderBrush="#5E2750" BorderThickness="0,0,0,1" Margin="0,0,0,10" Padding="0,0,0,8">
+                    <TextBlock x:Name="HostName" FontSize="22" FontWeight="Bold"/>
+                  </Border>
+                  <TextBlock Grid.Row="1" Foreground="#E95420" Text="System"/><TextBlock x:Name="SysText" Grid.Row="1" Grid.Column="1" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Row="2" Foreground="#E95420" Text="Uptime"/><TextBlock x:Name="UptimeText" Grid.Row="2" Grid.Column="1"/>
+                  <TextBlock Grid.Row="3" Foreground="#E95420" Text="Processor"/><TextBlock x:Name="CpuText" Grid.Row="3" Grid.Column="1"/>
+                  <TextBlock Grid.Row="4" Foreground="#E95420" Text="Memory"/><TextBlock x:Name="RamText" Grid.Row="4" Grid.Column="1"/>
+                  <TextBlock Grid.Row="5" Foreground="#E95420" Text="System disk"/><TextBlock x:Name="DiskText" Grid.Row="5" Grid.Column="1"/>
+                </Grid>
+              </Grid>
+              <Border BorderBrush="#5E2750" BorderThickness="0,1,0,1" Margin="0,28,0,8">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="56"/><RowDefinition Height="56"/><RowDefinition Height="56"/>
+                  </Grid.RowDefinitions>
+                  <TextBlock FontSize="17" VerticalAlignment="Center" Text="Junk files"/>
+                  <TextBlock x:Name="JunkLine" Grid.Column="1" Foreground="#B9A3B3" VerticalAlignment="Center"/>
+                  <Button x:Name="GoCleanup" Grid.Column="2" Style="{StaticResource Primary}" Width="160" Height="36" Margin="0" Content="Review junk"/>
+                  <TextBlock Grid.Row="1" FontSize="17" VerticalAlignment="Center" Text="Startup apps"/>
+                  <TextBlock x:Name="StartupLine" Grid.Row="1" Grid.Column="1" Foreground="#B9A3B3" VerticalAlignment="Center"/>
+                  <Button x:Name="GoSpeed" Grid.Row="1" Grid.Column="2" Width="160" Height="36" Margin="0" Content="Review apps"/>
+                  <TextBlock Grid.Row="2" FontSize="17" VerticalAlignment="Center" Text="Disk space"/>
+                  <TextBlock x:Name="DiskLine" Grid.Row="2" Grid.Column="1" Foreground="#B9A3B3" VerticalAlignment="Center"/>
+                  <Button x:Name="GoLarge" Grid.Row="2" Grid.Column="2" Width="160" Height="36" Margin="0" Content="Find large files"/>
+                </Grid>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
 
       <TabItem Header="Health">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-            <Button x:Name="CheckHealth" Content="Check health"/>
+            <Button x:Name="CheckHealth" Style="{StaticResource Primary}" Content="Check health"/>
             <Button x:Name="SaveReport" Content="Save report"/>
             <TextBlock x:Name="Score" VerticalAlignment="Center" FontSize="22" Foreground="#8AE234"/>
           </StackPanel>
@@ -102,13 +204,13 @@
         </DockPanel>
       </TabItem>
 
-      <TabItem Header="Speed">
+      <TabItem Header="Speed" x:Name="SpeedTab">
         <Grid>
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
           </Grid.RowDefinitions>
           <DockPanel Margin="0,0,0,8">
-            <Button x:Name="RefreshSpeed" DockPanel.Dock="Right" Content="Refresh" Margin="0"/>
+            <Button x:Name="RefreshSpeed" Style="{StaticResource Primary}" DockPanel.Dock="Right" Content="Refresh" Margin="0"/>
             <TextBlock x:Name="Stats" VerticalAlignment="Center" Foreground="#8AE234" Text="CPU / RAM / Disk"/>
           </DockPanel>
           <DataGrid x:Name="ProcessGrid" Grid.Row="1">
@@ -134,10 +236,10 @@
         </Grid>
       </TabItem>
 
-      <TabItem Header="Cleanup">
+      <TabItem Header="Cleanup" x:Name="CleanupTab">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-            <Button x:Name="ScanCleanup" Content="Scan"/>
+            <Button x:Name="ScanCleanup" Style="{StaticResource Primary}" Content="Scan"/>
             <Button x:Name="RunCleanup" Content="Clean ticked"/>
             <Button x:Name="AutoClean" Content="Weekly auto-clean"/>
             <TextBlock VerticalAlignment="Center" Text="Close your browsers first. Files in use are skipped."/>
@@ -161,7 +263,7 @@
       <TabItem Header="Programs">
         <DockPanel>
           <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <Button x:Name="LoadPrograms" Content="Load list"/>
+            <Button x:Name="LoadPrograms" Style="{StaticResource Primary}" Content="Load list"/>
             <Button x:Name="Uninstall" DockPanel.Dock="Right" Content="Uninstall selected" Margin="8,0,0,0"/>
             <TextBox x:Name="Search" ToolTip="Search by name"/>
           </DockPanel>
@@ -176,11 +278,11 @@
         </DockPanel>
       </TabItem>
 
-      <TabItem Header="Large files">
+      <TabItem Header="Large files" x:Name="LargeTab">
         <DockPanel>
           <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
             <Button x:Name="Browse" DockPanel.Dock="Right" Content="Browse" Margin="8,0,0,0"/>
-            <Button x:Name="ScanLarge" DockPanel.Dock="Right" Content="Scan" Margin="8,0,0,0"/>
+            <Button x:Name="ScanLarge" Style="{StaticResource Primary}" DockPanel.Dock="Right" Content="Scan" Margin="8,0,0,0"/>
             <Button x:Name="FindDuplicates" DockPanel.Dock="Right" Content="Duplicates" Margin="8,0,0,0"/>
             <Button x:Name="FolderSizes" DockPanel.Dock="Right" Content="Folder sizes" Margin="8,0,0,0"/>
             <TextBox x:Name="Folder"/>
@@ -204,7 +306,7 @@
         <DockPanel>
           <TextBlock x:Name="LeftoverTitle" DockPanel.Dock="Top" Margin="0,0,0,8" TextWrapping="Wrap" Text="Uninstall a program on the Programs tab to see what it left behind."/>
           <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
-            <Button x:Name="RemoveLeftovers" Content="Remove ticked"/>
+            <Button x:Name="RemoveLeftovers" Style="{StaticResource Primary}" Content="Remove ticked"/>
             <Button x:Name="RescanLeftovers" Content="Scan again"/>
             <Button x:Name="TrackInstall" Content="Track an install"/>
             <ComboBox x:Name="TrackedList" Width="260" DisplayMemberPath="Name" Margin="0,0,8,0"/>
@@ -231,7 +333,7 @@
       <TabItem Header="Network">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-            <Button x:Name="CheckNetwork" Content="Check network"/>
+            <Button x:Name="CheckNetwork" Style="{StaticResource Primary}" Content="Check network"/>
             <Button x:Name="FlushDns" Content="Flush DNS"/>
             <Button x:Name="RenewIp" Content="Renew IP"/>
             <Button x:Name="ResetStack" Content="Reset network stack"/>
@@ -251,7 +353,7 @@
       <TabItem Header="Updates">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-            <Button x:Name="CheckUpdates" Content="Check for updates"/>
+            <Button x:Name="CheckUpdates" Style="{StaticResource Primary}" Content="Check for updates"/>
             <Button x:Name="UpdateApp" Content="Update selected"/>
           </StackPanel>
           <DataGrid x:Name="UpdateGrid">
@@ -267,7 +369,7 @@
       <TabItem Header="Undo" x:Name="UndoTab">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-            <Button x:Name="RestoreBackup" Content="Restore selected"/>
+            <Button x:Name="RestoreBackup" Style="{StaticResource Primary}" Content="Restore selected"/>
             <Button x:Name="RefreshBackups" Content="Refresh"/>
             <Button x:Name="OpenRecycleBin" Content="Open Recycle Bin"/>
             <Button x:Name="OpenLog" Content="Open log"/>

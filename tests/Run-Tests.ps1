@@ -349,6 +349,20 @@ Test 'every visible text has an Arabic translation with the same placeholders' {
     }
 }
 
+# --- home ---
+Test 'score ring dash length follows the score' {
+    Eq (Get-RingDash 0 200 16) 0
+    Eq ([math]::Round((Get-RingDash 100 200 16), 2)) 36.13
+    Eq ([math]::Round((Get-RingDash 50 200 16), 2)) 18.06
+    Eq ([math]::Round((Get-RingDash 140 200 16), 2)) 36.13
+}
+Test 'icon file holds the sizes Windows asks for' {
+    $b = [IO.File]::ReadAllBytes((Join-Path $root 'src/app.ico'))
+    Eq $b[2] 1
+    $sizes = 0..($b[4] - 1) | ForEach-Object { $b[6 + 16 * $_] }
+    foreach ($s in 16, 32, 48, 0) { if ($sizes -notcontains $s) { throw "missing size $s" } }
+}
+
 # --- window ---
 Test 'all scripts parse and are ASCII' {
     foreach ($f in Get-ChildItem (Join-Path $root 'src'), (Join-Path $root 'tests') -Include *.ps1, *.psm1 -Recurse) {

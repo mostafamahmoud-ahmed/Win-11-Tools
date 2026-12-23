@@ -26,6 +26,11 @@ function Get-HealthScore($Facts) {
     [pscustomobject]@{ Score = [math]::Max(0, $score); Items = $items }
 }
 
+# WPF dash lengths are counted in stroke widths.
+function Get-RingDash([int]$Score, [double]$Diameter, [double]$Thickness) {
+    [math]::Min(100, [math]::Max(0, $Score)) / 100 * [math]::PI * ($Diameter - $Thickness) / $Thickness
+}
+
 function Get-HealthFacts {
     $os = Get-CimInstance Win32_OperatingSystem
     $disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$($env:SystemDrive)'"
@@ -34,6 +39,13 @@ function Get-HealthFacts {
     $bad = @(Get-PhysicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.HealthStatus -ne 'Healthy' } |
         ForEach-Object { "$($_.FriendlyName): $($_.HealthStatus)" })
     @{
+        Computer = $env:COMPUTERNAME
+        System = "$($os.Caption -replace '^Microsoft ', ''), build $($os.BuildNumber)"
+        CpuPercent = [int](Get-CimInstance Win32_Processor | Measure-Object LoadPercentage -Average).Average
+        RamUsed = Format-Size (($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) * 1KB)
+        RamTotal = Format-Size ($os.TotalVisibleMemorySize * 1KB)
+        DiskFree = Format-Size $disk.FreeSpace
+        DiskSize = Format-Size $disk.Size
         DiskFreePercent = [int](100 * $disk.FreeSpace / $disk.Size)
         JunkBytes = $junk
         StartupCount = @(Get-StartupApps | Where-Object { $_.Enabled }).Count

@@ -44,6 +44,9 @@ Step 'startup app off and on' {
 Step 'restore point does not crash' { New-SafetyPoint 'smoke test' }
 Step 'window opens and loads' {
     $env:WIN11TOOLS_SMOKE = '1'
+    $env:WIN11TOOLS_LANG = 'en'
+    $env:WIN11TOOLS_SHOT = Join-Path $root 'shots'
+    New-Item -ItemType Directory -Path $env:WIN11TOOLS_SHOT -Force | Out-Null
     $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File (Join-Path $root 'src\Win11Tools.ps1') 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0 -or $out -notmatch 'window ok') { throw $out }
     $out.Trim()
