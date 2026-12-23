@@ -141,6 +141,7 @@ $ui.Browse.Add_Click({
 })
 $ui.ScanLarge.Add_Click({
     $folder = $ui.Folder.Text.Trim()
+    if ($folder -match '^[A-Za-z]:$') { $folder += '\' }
     if (-not $folder -or -not (Test-Path -LiteralPath $folder -PathType Container)) { Say 'choose an existing folder'; return }
     Start-Work "scanning $folder (a whole drive takes minutes)" {
         param($path)

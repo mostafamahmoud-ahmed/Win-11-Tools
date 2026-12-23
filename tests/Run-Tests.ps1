@@ -81,6 +81,25 @@ Test 'large files: largest first, limited to Top' {
     Eq $r[0].Bytes 300
     Eq $r[1].Bytes 200
 }
+Test 'large files: trimming keeps the biggest, links not followed' {
+    $d = Join-Path $work 'many'; $outside = Join-Path $work 'many-outside'
+    foreach ($i in 1..40) { New-File (Join-Path $d "f$i") $i }
+    New-File (Join-Path $outside 'huge') 900
+    $type = 'SymbolicLink'; if ($env:OS -eq 'Windows_NT') { $type = 'Junction' }
+    New-Item -ItemType $type -Path (Join-Path $d 'link') -Target $outside | Out-Null
+    $r = @(Get-LargeFiles $d -Top 2)
+    Eq $r[0].Bytes 40
+    Eq $r[1].Bytes 39
+}
+Test 'large files include cloud-synced entries but not links or online-only files' {
+    $m = Get-Module Core
+    $reparse = [IO.FileAttributes]::ReparsePoint
+    function entry($attr, $link) { [pscustomobject]@{ Attributes = $attr; LinkType = $link } }
+    Eq (& $m { param($e) Test-SkipEntry $e $true } (entry $reparse $null)) $false
+    Eq (& $m { param($e) Test-SkipEntry $e $false } (entry $reparse $null)) $true
+    Eq (& $m { param($e) Test-SkipEntry $e $true } (entry $reparse 'Junction')) $true
+    Eq (& $m { param($e) Test-SkipEntry $e $true } (entry 0x400400 $null)) $true
+}
 Test 'uninstall strings' {
     $c = ConvertTo-UninstallCommand '"C:\Program Files\A B\un.exe" /S'
     Eq $c.File 'C:\Program Files\A B\un.exe'; Eq $c.Arguments '/S'

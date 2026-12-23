@@ -43,23 +43,33 @@ function Test-SystemPath([string]$Path) {
     $false
 }
 
+# Cleanup skips every reparse point. With -CloudFiles (read-only scans) only real links and
+# online-only files are skipped, because OneDrive marks ordinary synced files as reparse points.
+function Test-SkipEntry($Entry, [bool]$CloudFiles) {
+    if (-not ($Entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+    if (-not $CloudFiles) { return $true }
+    if ($Entry.LinkType -eq 'Junction' -or $Entry.LinkType -eq 'SymbolicLink') { return $true }
+    # 0x400000 = content is only in the cloud, so it uses no disk space
+    [bool]([int]$Entry.Attributes -band 0x400000)
+}
+
 # Every file and folder below $Path. Links/junctions are never entered; denied folders are skipped.
-function Get-TreeEntries([string]$Path) {
+function Get-TreeEntries([string]$Path, [switch]$CloudFiles) {
     $pending = New-Object System.Collections.Stack
     $pending.Push((New-Object IO.DirectoryInfo $Path))
     while ($pending.Count) {
         $dir = $pending.Pop()
         try { $entries = $dir.GetFileSystemInfos() } catch { continue }
         foreach ($e in $entries) {
-            if ($e.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+            if (Test-SkipEntry $e $CloudFiles) { continue }
             $e
             if ($e -is [IO.DirectoryInfo]) { $pending.Push($e) }
         }
     }
 }
 
-function Get-TreeFiles([string]$Path) {
-    Get-TreeEntries $Path | Where-Object { $_ -is [IO.FileInfo] }
+function Get-TreeFiles([string]$Path, [switch]$CloudFiles) {
+    Get-TreeEntries $Path -CloudFiles:$CloudFiles | Where-Object { $_ -is [IO.FileInfo] }
 }
 
 function Measure-Folder([string]$Path) {
@@ -91,7 +101,7 @@ function Clear-Folder([string]$Path) {
 function Get-LargeFiles([string]$Path, [int]$Top = 100) {
     $keep = New-Object System.Collections.Generic.List[object]
     [long]$floor = 0
-    foreach ($f in Get-TreeFiles $Path) {
+    foreach ($f in Get-TreeFiles $Path -CloudFiles) {
         if ($f.Length -lt $floor) { continue }
         $keep.Add($f)
         if ($keep.Count -ge $Top * 10) {
