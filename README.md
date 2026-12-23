@@ -5,7 +5,7 @@ Speed up and tidy a Windows 11 PC from one dark, terminal-style window. Uses onl
 ## Run
 Download the whole folder, then:
 
-- **Install:** double-click `Install.bat`. It checks Windows 11, PowerShell 5.1, admin rights, disk space and that every file
+- **Install:** double-click `Install.bat`. It checks Windows 10 (1809 or newer) or 11, PowerShell 5.1, admin rights, disk space and that every file
   matches `files.sha256`, then copies the tool to Program Files with desktop and Start menu shortcuts.
   Remove it from Settings, Apps, or the Programs tab. Logs and backups are kept.
 - **Or run without installing:** double-click `Win11Tools.bat`.

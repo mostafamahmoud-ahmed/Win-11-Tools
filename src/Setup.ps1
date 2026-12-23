@@ -25,7 +25,7 @@ function Get-BadFiles([string]$Root) {
 
 function Get-InstallChecks($Facts) {
     function check($name, $passed, $detail) { [pscustomobject]@{ Name = $name; Passed = [bool]$passed; Detail = $detail } }
-    check 'Windows 11' ($Facts.Build -ge 22000) "build $($Facts.Build)"
+    check 'Windows 10 (1809+) or 11' ($Facts.Build -ge 17763) "build $($Facts.Build)"
     check 'PowerShell 5.1 or newer' ($Facts.PowerShell -ge [version]'5.1') "version $($Facts.PowerShell)"
     check 'Administrator' $Facts.Admin ''
     check 'Free disk space (50 MB)' ($Facts.FreeBytes -ge 50MB) ''

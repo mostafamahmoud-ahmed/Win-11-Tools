@@ -215,10 +215,11 @@ Test 'DNS, sign-in page, loss, slow reply, weak Wi-Fi, proxy' {
 
 # --- installer ---
 . (Join-Path $root 'src/Setup.ps1')
-Test 'pre-check: Windows 11, PowerShell 5.1, admin, space, intact files' {
+Test 'pre-check: Windows 10 or 11, PowerShell 5.1, admin, space, intact files' {
     $good = @{ Build = 22631; PowerShell = [version]'5.1'; Admin = $true; FreeBytes = 1GB; BadFiles = @() }
     Eq @(Get-InstallChecks $good | Where-Object { -not $_.Passed }).Count 0
-    foreach ($bad in @{ Build = 19045 }, @{ PowerShell = [version]'4.0' }, @{ Admin = $false }, @{ FreeBytes = 1MB }, @{ BadFiles = @('src/Core.psm1') }) {
+    Eq @(Get-InstallChecks @{ Build = 19045; PowerShell = [version]'5.1'; Admin = $true; FreeBytes = 1GB; BadFiles = @() } | Where-Object { -not $_.Passed }).Count 0
+    foreach ($bad in @{ Build = 14393 }, @{ PowerShell = [version]'4.0' }, @{ Admin = $false }, @{ FreeBytes = 1MB }, @{ BadFiles = @('src/Core.psm1') }) {
         $f = $good.Clone(); foreach ($k in $bad.Keys) { $f[$k] = $bad[$k] }
         Eq @(Get-InstallChecks $f | Where-Object { -not $_.Passed }).Count 1
     }

@@ -45,5 +45,5 @@ A Network tab that diagnoses only: adapter, IP, router, internet ping, DNS, web/
 proxy, Wi-Fi signal. Builder's calls: no automatic fixes; ping 1.1.1.1; Windows' own web test page.
 
 ## Addition: installer (requested 2026-12-23)
-`Install.bat` pre-checks (Windows 11, PowerShell 5.1, admin, space, file hashes), installs to Program Files
+`Install.bat` pre-checks (Windows 10 1809+ or 11, PowerShell 5.1, admin, space, file hashes), installs to Program Files
 with shortcuts and an uninstall entry. Not code-signed: hashes detect damage, not deliberate tampering.
