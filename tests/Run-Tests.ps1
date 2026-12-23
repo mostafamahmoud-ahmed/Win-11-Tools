@@ -118,6 +118,69 @@ Test 'system folders cannot be recycled' {
     } finally { $env:SystemRoot = $old }
 }
 
+# --- leftovers ---
+$saved = @{}
+foreach ($n in 'ProgramFiles', 'ProgramFiles(x86)', 'ProgramData', 'LOCALAPPDATA', 'APPDATA') { $saved[$n] = [Environment]::GetEnvironmentVariable($n) }
+$pf = Join-Path $work 'pf'; $pd = Join-Path $work 'pd'; $la = Join-Path $work 'local'; $ra = Join-Path $work 'roaming'
+[Environment]::SetEnvironmentVariable('ProgramFiles', $pf)
+[Environment]::SetEnvironmentVariable('ProgramFiles(x86)', (Join-Path $work 'pf86'))
+$env:ProgramData = $pd; $env:LOCALAPPDATA = $la; $env:APPDATA = $ra
+function Prog($name, $publisher = '', $location = '') {
+    [pscustomobject]@{ Name = $name; Publisher = $publisher; InstallLocation = $location; Command = ''; Icon = ''; Kind = 'Desktop'; Id = $name }
+}
+
+Test 'name key drops versions and architecture' {
+    Eq (Get-NameKey '7-Zip 23.01 (x64)') '7-Zip'
+    Eq (Get-NameKey 'Python 3.11.2 (64-bit)') 'Python'
+    Eq (Get-NameKey 'Foo App v2.0 x64') 'Foo App'
+}
+Test 'leftover folders: exact name, publisher subfolder, install location' {
+    foreach ($d in (Join-Path $pf 'Foo'), (Join-Path $ra 'Acme/Foo'), (Join-Path $work 'apps/custom dir'), (Join-Path $la 'FooBar')) { New-File (Join-Path $d 'x') 1 }
+    $r = @(Find-LeftoverFolders (Prog 'Foo 1.2' 'Acme' (Join-Path $work 'apps/custom dir')) @())
+    Eq $r.Count 3
+    if ($r -contains (Join-Path $la 'FooBar')) { throw 'matched a partial name' }
+    if ($r -contains (Join-Path $ra 'Acme')) { throw 'offered the whole publisher folder' }
+}
+Test 'leftovers never include anything shared with an installed program' {
+    New-File (Join-Path $pf 'Bar/x') 1
+    New-File (Join-Path $pf 'Suite/Other/x') 1
+    Eq @(Find-LeftoverFolders (Prog 'Bar 1.0') @(Prog 'Bar 2.0')).Count 0
+    Eq @(Find-LeftoverFolders (Prog 'Suite') @(Prog 'Other' '' (Join-Path $pf 'Suite/Other'))).Count 0
+    Eq @(Find-LeftoverFolders (Prog 'Zed' '' (Join-Path $pf 'Suite/Other/sub')) @(Prog 'Other' '' (Join-Path $pf 'Suite/Other'))).Count 0
+}
+Test 'leftovers never include broad or system folders' {
+    foreach ($d in (Join-Path $pf 'Microsoft/x'), (Join-Path $pf 'Common Files/Thing/x'), (Join-Path $pd 'Package Cache/g/x'), (Join-Path $pf 'Acme/x')) { New-File $d 1 }
+    $bad = $pf, $pd, $la, (Join-Path $pf 'Microsoft'), (Join-Path $pf 'Common Files/Thing'), (Join-Path $pd 'Package Cache/g'), $HOME
+    foreach ($b in $bad) {
+        if (@(Find-LeftoverFolders (Prog 'Zed' 'Zed Inc' $b) @()).Count) { throw "offered $b" }
+    }
+    Eq @(Find-LeftoverFolders (Prog 'Zed' 'Acme' (Join-Path $pf 'Acme')) @()).Count 0
+    Eq @(Find-LeftoverFolders (Prog 'Microsoft') @()).Count 0
+}
+Test 'a vendor folder is not offered while the vendor has other programs' {
+    New-File (Join-Path $work 'apps2/Vendor/x') 1
+    $loc = Join-Path $work 'apps2/Vendor'
+    Eq @(Find-LeftoverFolders (Prog 'Tool' 'Vendor Inc' $loc) @(Prog 'Editor' 'Vendor Inc')).Count 0
+    Eq @(Find-LeftoverFolders (Prog 'Tool' 'Vendor Inc' $loc) @()).Count 1
+    Eq (Test-SharedName 'Mozilla' @(Prog 'Firefox' 'Mozilla')) $true
+}
+Test 'a linked folder is not offered' {
+    $target = Join-Path $work 'elsewhere'; New-File (Join-Path $target 'x') 1
+    $type = 'SymbolicLink'; if ($env:OS -eq 'Windows_NT') { $type = 'Junction' }
+    New-Item -ItemType $type -Path (Join-Path $pf 'Linky') -Target $target | Out-Null
+    Eq @(Find-LeftoverFolders (Prog 'Linky') @()).Count 0
+}
+Test 'command lines are matched to folders by path, not by prefix' {
+    $f = @(Join-Path $pf 'Foo')
+    $exe = Join-Path $pf 'Foo/a b.exe'
+    Eq (Test-CommandInside "`"$exe`" -run" $f) $true
+    Eq (Test-CommandInside "$exe -run" $f) $true
+    Eq (Test-CommandInside (Join-Path $pf 'Foo2/a.exe') $f) $false
+    Eq (Test-CommandInside '' $f) $false
+    Eq (Test-CommandInside $exe @()) $false
+}
+foreach ($n in $saved.Keys) { [Environment]::SetEnvironmentVariable($n, $saved[$n]) }
+
 # --- window ---
 Test 'all scripts parse and are ASCII' {
     foreach ($f in Get-ChildItem (Join-Path $root 'src'), (Join-Path $root 'tests') -Include *.ps1, *.psm1 -Recurse) {

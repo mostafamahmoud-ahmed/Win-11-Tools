@@ -187,21 +187,25 @@ function ConvertTo-UninstallCommand([string]$Command) {
     [pscustomobject]@{ File = $file; Arguments = [string]$rest }
 }
 
-function Get-InstalledPrograms {
+function Get-UninstallEntries {
     $keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
             'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
             'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
-    $desktop = Get-ItemProperty $keys -ErrorAction SilentlyContinue |
+    Get-ItemProperty $keys -ErrorAction SilentlyContinue
+}
+
+function Get-InstalledPrograms {
+    $desktop = Get-UninstallEntries |
         Where-Object { $_.DisplayName -and $_.UninstallString -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName } |
         ForEach-Object {
             $bytes = [long]$_.EstimatedSize * 1KB
             $size = ''; if ($bytes) { $size = Format-Size $bytes }
-            [pscustomobject]@{ Name = $_.DisplayName; Publisher = $_.Publisher; Bytes = $bytes; Size = $size; Kind = 'Desktop'; Id = $_.PSChildName; Command = $_.UninstallString }
+            [pscustomobject]@{ Name = $_.DisplayName; Publisher = $_.Publisher; Bytes = $bytes; Size = $size; Kind = 'Desktop'; Id = $_.PSChildName; Command = $_.UninstallString; InstallLocation = $_.InstallLocation; Icon = $_.DisplayIcon }
         }
     $store = Get-AppxPackage |
         Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -ne 'System' } |
         ForEach-Object {
-            [pscustomobject]@{ Name = $_.Name; Publisher = ''; Bytes = [long]0; Size = ''; Kind = 'Store'; Id = $_.PackageFullName; Command = '' }
+            [pscustomobject]@{ Name = $_.Name; Publisher = ''; Bytes = [long]0; Size = ''; Kind = 'Store'; Id = $_.PackageFullName; Command = ''; InstallLocation = ''; Icon = '' }
         }
     @($desktop) + @($store) | Where-Object { $_ } | Sort-Object Name, Kind, Id -Unique
 }
@@ -276,3 +280,5 @@ function Get-SystemStats {
         Processes = @($top)
     }
 }
+
+. (Join-Path $PSScriptRoot 'Leftovers.ps1')

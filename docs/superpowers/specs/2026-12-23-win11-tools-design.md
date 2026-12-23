@@ -26,3 +26,16 @@ One window, dark terminal-style Ubuntu look, started by double-click, asks for a
 
 ## Constraints
 Developed on Linux: the window can only be verified on a Windows 11 PC.
+
+## Addition: leftover scan after uninstall (approved 2026-12-23)
+
+Approaches: leftover scan (picked: works on already installed programs); plus install
+tracking by before/after snapshots (closer to the earlier state, future installs only);
+System Restore point (also rolls back unrelated changes).
+
+- Runs only once the program has left the installed list (a cancelled uninstall offers nothing).
+- Finds folders, registry keys, shortcuts, services, startup values, scheduled tasks.
+- Nothing pre-ticked. Folders and shortcuts go to the Recycle Bin; registry and tasks are backed up first.
+- Matches exact names or paths only; anything shared with another installed program is left out.
+- Changes the "no registry cleaning" rule: only keys of the program just uninstalled.
+- Store apps are skipped: Windows removes their data itself.

@@ -11,7 +11,12 @@ Download the whole folder, then double-click `Win11Tools.bat` and accept the adm
 | Speed | CPU, RAM, disk, heaviest processes; turn startup apps off and back on |
 | Cleanup | Temp files, Windows Update leftovers, Edge/Chrome/Firefox caches, Recycle Bin: scan, tick, clean |
 | Programs | Search installed apps and uninstall them with their own uninstaller |
+| Leftovers | After an uninstall: folders, registry keys, shortcuts, services, startup entries and scheduled tasks it left. Tick to remove |
 | Large files | The 100 biggest files in a drive or folder; open location or send to Recycle Bin |
+
+Leftovers is not a full restore of the earlier state: it matches names and paths strictly and can miss traces.
+Removed folders go to the Recycle Bin; registry keys and tasks are backed up in `%LOCALAPPDATA%\Win11Tools\backups`
+(double-click a `.reg` file to restore it).
 
 Cleanup deletes permanently. Every removal is logged in `%LOCALAPPDATA%\Win11Tools\actions.log`.
 
@@ -19,4 +24,4 @@ Cleanup deletes permanently. Every removal is logged in `%LOCALAPPDATA%\Win11Too
 `powershell -ExecutionPolicy Bypass -File tests\Run-Tests.ps1`
 
 Note: the logic is tested with PowerShell 7 on Linux. The window and the Windows-only parts
-(startup apps, program list, Recycle Bin, system stats) have not been run on Windows yet.
+(startup apps, program list, leftover removal, Recycle Bin, system stats) have not been run on Windows yet.
