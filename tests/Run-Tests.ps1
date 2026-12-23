@@ -213,6 +213,33 @@ Test 'DNS, sign-in page, loss, slow reply, weak Wi-Fi, proxy' {
     Eq (Status (Facts @{ Signal = $null }) 'Wi-Fi signal') $null
 }
 
+# --- installer ---
+. (Join-Path $root 'src/Setup.ps1')
+Test 'pre-check: Windows 11, PowerShell 5.1, admin, space, intact files' {
+    $good = @{ Build = 22631; PowerShell = [version]'5.1'; Admin = $true; FreeBytes = 1GB; BadFiles = @() }
+    Eq @(Get-InstallChecks $good | Where-Object { -not $_.Passed }).Count 0
+    foreach ($bad in @{ Build = 19045 }, @{ PowerShell = [version]'4.0' }, @{ Admin = $false }, @{ FreeBytes = 1MB }, @{ BadFiles = @('src/Core.psm1') }) {
+        $f = $good.Clone(); foreach ($k in $bad.Keys) { $f[$k] = $bad[$k] }
+        Eq @(Get-InstallChecks $f | Where-Object { -not $_.Passed }).Count 1
+    }
+}
+Test 'file check reports changed and missing files and an absent list' {
+    $d = Join-Path $work 'pkg'
+    New-File (Join-Path $d 'src/a') 5
+    New-File (Join-Path $d 'b') 6
+    Eq @(Get-BadFiles $d)[0] 'files.sha256'
+    Write-Manifest $d @('src/a', 'b')
+    Eq @(Get-BadFiles $d).Count 0
+    New-File (Join-Path $d 'src/a') 7
+    Remove-Item (Join-Path $d 'b')
+    Eq ((Get-BadFiles $d) -join ',') 'src/a,b'
+}
+Test 'shipped file list matches the files (run src/Update-Manifest.ps1 after edits)' {
+    Eq ((Get-BadFiles $root) -join ',') ''
+    $listed = Get-Content (Join-Path $root 'files.sha256') | ForEach-Object { ($_ -split '  ', 2)[1] }
+    foreach ($f in Get-PackageFiles $root) { if ($listed -notcontains $f) { throw "not listed: $f" } }
+}
+
 # --- window ---
 Test 'all scripts parse and are ASCII' {
     foreach ($f in Get-ChildItem (Join-Path $root 'src'), (Join-Path $root 'tests') -Include *.ps1, *.psm1 -Recurse) {

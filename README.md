@@ -3,7 +3,14 @@
 Speed up and tidy a Windows 11 PC from one dark, terminal-style window. Uses only what Windows 11 already has.
 
 ## Run
-Download the whole folder, then double-click `Win11Tools.bat` and accept the admin prompt.
+Download the whole folder, then:
+
+- **Install:** double-click `Install.bat`. It checks Windows 11, PowerShell 5.1, admin rights, disk space and that every file
+  matches `files.sha256`, then copies the tool to Program Files with desktop and Start menu shortcuts.
+  Remove it from Settings, Apps, or the Programs tab. Logs and backups are kept.
+- **Or run without installing:** double-click `Win11Tools.bat`.
+
+The file check catches damaged or edited files. It is not a digital signature: someone who changes the files can change the list too.
 
 ## Tabs
 | Tab | What it does |
@@ -22,6 +29,8 @@ Removed folders go to the Recycle Bin; registry keys and tasks are backed up in 
 Cleanup deletes permanently. Every removal is logged in `%LOCALAPPDATA%\Win11Tools\actions.log`.
 
 ## Tests
+After changing a shipped file run `src\Update-Manifest.ps1`, then:
+
 `powershell -ExecutionPolicy Bypass -File tests\Run-Tests.ps1`
 
 Note: the logic is tested with PowerShell 7 on Linux. The window and the Windows-only parts
