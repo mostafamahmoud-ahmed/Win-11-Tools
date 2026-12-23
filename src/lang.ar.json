@@ -1,0 +1,646 @@
+[
+[
+"win11-tools: ~$",
+"win11-tools: ~$"
+],
+[
+"ready",
+"جاهز"
+],
+[
+"Arabic",
+"English"
+],
+[
+"Cancel",
+"إلغاء"
+],
+[
+"Health",
+"الصحة"
+],
+[
+"Speed",
+"السرعة"
+],
+[
+"Cleanup",
+"التنظيف"
+],
+[
+"Programs",
+"البرامج"
+],
+[
+"Large files",
+"الملفات الكبيرة"
+],
+[
+"Network",
+"الشبكة"
+],
+[
+"Leftovers",
+"المخلفات"
+],
+[
+"Updates",
+"التحديثات"
+],
+[
+"Undo",
+"تراجع"
+],
+[
+"Check health",
+"فحص الصحة"
+],
+[
+"Save report",
+"حفظ التقرير"
+],
+[
+"Check",
+"الفحص"
+],
+[
+"Found",
+"النتيجة"
+],
+[
+"Points lost",
+"النقاط المخصومة"
+],
+[
+"What to try",
+"الحل المقترح"
+],
+[
+"Refresh",
+"تحديث"
+],
+[
+"CPU / RAM / Disk",
+"المعالج / الذاكرة / القرص"
+],
+[
+"Process (heaviest first)",
+"العملية (الأثقل أولا)"
+],
+[
+"PID",
+"PID"
+],
+[
+"Memory",
+"الذاكرة"
+],
+[
+"CPU sec",
+"ثواني المعالج"
+],
+[
+"Turn on / off",
+"تشغيل / إيقاف"
+],
+[
+"Apps that start with Windows",
+"البرامج التي تبدأ مع ويندوز"
+],
+[
+"Name",
+"الاسم"
+],
+[
+"State",
+"الحالة"
+],
+[
+"Advice",
+"نصيحة"
+],
+[
+"Command",
+"الأمر"
+],
+[
+"Scan",
+"فحص"
+],
+[
+"Clean ticked",
+"تنظيف المحدد"
+],
+[
+"Weekly auto-clean",
+"تنظيف أسبوعي تلقائي"
+],
+[
+"Close your browsers first. Files in use are skipped.",
+"أغلق المتصفحات أولا. يتم تخطي الملفات المستخدمة."
+],
+[
+"Clean?",
+"تنظيف؟"
+],
+[
+"What",
+"العنصر"
+],
+[
+"Size",
+"الحجم"
+],
+[
+"Load list",
+"تحميل القائمة"
+],
+[
+"Uninstall selected",
+"إزالة المحدد"
+],
+[
+"Search by name",
+"البحث بالاسم"
+],
+[
+"Publisher",
+"الناشر"
+],
+[
+"Type",
+"النوع"
+],
+[
+"Uninstall a program on the Programs tab to see what it left behind.",
+"أزل برنامجا من تبويب البرامج لترى ما تركه خلفه."
+],
+[
+"Remove ticked",
+"حذف المحدد"
+],
+[
+"Scan again",
+"إعادة الفحص"
+],
+[
+"Track an install",
+"تتبع تثبيت"
+],
+[
+"Show what it added",
+"عرض ما أضافه"
+],
+[
+"Remove?",
+"حذف؟"
+],
+[
+"Where",
+"المكان"
+],
+[
+"Browse",
+"استعراض"
+],
+[
+"Folder sizes",
+"أحجام المجلدات"
+],
+[
+"Duplicates",
+"الملفات المكررة"
+],
+[
+"Open location",
+"فتح المكان"
+],
+[
+"Send to Recycle Bin",
+"نقل إلى سلة المحذوفات"
+],
+[
+"Look inside folder",
+"فتح محتوى المجلد"
+],
+[
+"Copy group",
+"مجموعة النسخ"
+],
+[
+"File",
+"الملف"
+],
+[
+"Check network",
+"فحص الشبكة"
+],
+[
+"Flush DNS",
+"مسح DNS"
+],
+[
+"Renew IP",
+"تجديد IP"
+],
+[
+"Reset network stack",
+"إعادة ضبط الشبكة"
+],
+[
+"Takes up to 30 seconds.",
+"يستغرق حتى 30 ثانية."
+],
+[
+"Result",
+"النتيجة"
+],
+[
+"Check for updates",
+"البحث عن تحديثات"
+],
+[
+"Update selected",
+"تحديث المحدد"
+],
+[
+"Installed",
+"المثبت"
+],
+[
+"Available",
+"المتاح"
+],
+[
+"Restore selected",
+"استعادة المحدد"
+],
+[
+"Open Recycle Bin",
+"فتح سلة المحذوفات"
+],
+[
+"Open log",
+"فتح السجل"
+],
+[
+"System Restore",
+"استعادة النظام"
+],
+[
+"Removed files and folders are in the Recycle Bin. Cleanup deletes junk permanently. A restored service starts working after a restart.",
+"الملفات والمجلدات المحذوفة موجودة في سلة المحذوفات. التنظيف يحذف الملفات المؤقتة نهائيا. الخدمة المستعادة تعمل بعد إعادة التشغيل."
+],
+[
+"When",
+"التاريخ"
+],
+[
+"Backup of",
+"نسخة احتياطية من"
+],
+[
+"Please confirm",
+"يرجى التأكيد"
+],
+[
+"Something went wrong",
+"حدث خطأ"
+],
+[
+"cancelled",
+"تم الإلغاء"
+],
+[
+"done",
+"تم"
+],
+[
+"creating a restore point",
+"جاري إنشاء نقطة استعادة"
+],
+[
+"Windows could not create a restore point. Continue without it?",
+"تعذر على ويندوز إنشاء نقطة استعادة. هل تريد المتابعة بدونها؟"
+],
+[
+"reading system",
+"جاري قراءة النظام"
+],
+[
+"select a startup app first",
+"اختر برنامج بدء تشغيل أولا"
+],
+[
+"Turn on '{0}' at startup?",
+"تشغيل '{0}' عند بدء التشغيل؟"
+],
+[
+"Turn off '{0}' at startup? You can switch it back here.",
+"إيقاف '{0}' عند بدء التشغيل؟ يمكنك إعادته من هنا."
+],
+[
+"measuring junk",
+"جاري حساب الملفات المؤقتة"
+],
+[
+"scan, then tick what to clean",
+"افحص ثم حدد ما تريد تنظيفه"
+],
+[
+"Permanently delete these?",
+"حذف هذه العناصر نهائيا؟"
+],
+[
+"cleaning",
+"جاري التنظيف"
+],
+[
+"listing programs",
+"جاري جلب البرامج"
+],
+[
+"{0} programs",
+"{0} برنامج"
+],
+[
+"select a program first",
+"اختر برنامجا أولا"
+],
+[
+"Uninstall '{0}'?",
+"إزالة '{0}'؟"
+],
+[
+"uninstalling {0} (follow its own window)",
+"جاري إزالة {0} (تابع نافذة الإزالة)"
+],
+[
+"{0} is still installed. Finish its uninstaller, then use Scan again.",
+"{0} ما زال مثبتا. أكمل الإزالة ثم اضغط إعادة الفحص."
+],
+[
+"{0} left {1} items. Tick the ones to remove.",
+"ترك {0} عدد {1} من العناصر. حدد ما تريد حذفه."
+],
+[
+"{0} removed. No leftovers found.",
+"تمت إزالة {0}. لا توجد مخلفات."
+],
+[
+"uninstall a program first",
+"أزل برنامجا أولا"
+],
+[
+"looking for leftovers",
+"جاري البحث عن المخلفات"
+],
+[
+"tick what to remove",
+"حدد ما تريد حذفه"
+],
+[
+"Remove these? Folders may hold your settings or saved files. They go to the Recycle Bin; registry entries are backed up first.",
+"حذف هذه العناصر؟ قد تحتوي المجلدات على إعداداتك أو ملفاتك. تنقل إلى سلة المحذوفات، وتؤخذ نسخة احتياطية من السجل أولا."
+],
+[
+"removing leftovers",
+"جاري حذف المخلفات"
+],
+[
+"removed {0}, failed {1}",
+"تم حذف {0}، وفشل {1}"
+],
+[
+"choose an existing folder",
+"اختر مجلدا موجودا"
+],
+[
+"select a file first",
+"اختر ملفا أولا"
+],
+[
+"Send to Recycle Bin?",
+"نقل إلى سلة المحذوفات؟"
+],
+[
+"sent to Recycle Bin (empty it to free the space)",
+"نقل إلى سلة المحذوفات (أفرغها لتحرير المساحة)"
+],
+[
+"scanning {0} (a whole drive takes minutes)",
+"جاري فحص {0} (القرص الكامل يستغرق دقائق)"
+],
+[
+"{0} results",
+"{0} نتيجة"
+],
+[
+"run Folder sizes and select a folder",
+"اعرض أحجام المجلدات ثم اختر مجلدا"
+],
+[
+"folders cannot be removed here; look inside it",
+"لا يمكن حذف المجلدات من هنا، افتح محتواه"
+],
+[
+"checking network",
+"جاري فحص الشبكة"
+],
+[
+"{0} problems, {1} warnings",
+"{0} مشاكل، {1} تحذيرات"
+],
+[
+"select a backup first",
+"اختر نسخة احتياطية أولا"
+],
+[
+"Restore this backup?",
+"استعادة هذه النسخة؟"
+],
+[
+"restored {0}",
+"تمت استعادة {0}"
+],
+[
+"nothing logged yet",
+"لا يوجد سجل بعد"
+],
+[
+"checking health",
+"جاري فحص الصحة"
+],
+[
+"last time {0}",
+"المرة السابقة {0}"
+],
+[
+"check health first",
+"افحص الصحة أولا"
+],
+[
+"Every Sunday, delete your temp files older than 7 days? Keep this tool in the same folder.",
+"حذف ملفاتك المؤقتة الأقدم من 7 أيام كل يوم أحد؟ أبق الأداة في نفس المجلد."
+],
+[
+"Weekly auto-clean is on. Turn it off?",
+"التنظيف الأسبوعي مفعل. هل تريد إيقافه؟"
+],
+[
+"NOT SIGNED",
+"غير موقع"
+],
+[
+"Run this installer and record what it adds? Close other programs first.",
+"تشغيل ملف التثبيت وتسجيل ما يضيفه؟ أغلق البرامج الأخرى أولا."
+],
+[
+"recording the install (follow the installer window)",
+"جاري تسجيل التثبيت (تابع نافذة التثبيت)"
+],
+[
+"recorded {0} items",
+"تم تسجيل {0} عنصر"
+],
+[
+"choose a recorded install first",
+"اختر تثبيتا مسجلا أولا"
+],
+[
+"Added by this install and still present. Uninstall the program first. Other apps may have added some of these, so check before ticking.",
+"عناصر أضافها هذا التثبيت وما زالت موجودة. أزل البرنامج أولا. ربما أضافت برامج أخرى بعضها، فتأكد قبل التحديد."
+],
+[
+"fixing network",
+"جاري إصلاح الشبكة"
+],
+[
+"Clear the DNS cache?",
+"مسح ذاكرة DNS؟"
+],
+[
+"Get a new IP address? The network drops for a few seconds. Do not do this over remote desktop.",
+"الحصول على عنوان IP جديد؟ تنقطع الشبكة لثوان. لا تفعل ذلك عبر سطح المكتب البعيد."
+],
+[
+"Reset the Windows network stack? Restart the PC afterwards. VPN software may need reinstalling.",
+"إعادة ضبط الشبكة في ويندوز؟ أعد تشغيل الجهاز بعدها. قد تحتاج برامج VPN إلى إعادة تثبيت."
+],
+[
+"checking for updates",
+"جاري البحث عن تحديثات"
+],
+[
+"This uses Windows winget and accepts its source terms. Continue?",
+"يستخدم هذا أداة winget ويقبل شروط مصادرها. هل تتابع؟"
+],
+[
+"select an app first",
+"اختر برنامجا أولا"
+],
+[
+"update this one with winget yourself; its id is cut off",
+"حدث هذا البرنامج يدويا بأداة winget لأن معرفه مقطوع"
+],
+[
+"Update '{0}'?",
+"تحديث '{0}'؟"
+],
+[
+"updating {0}",
+"جاري تحديث {0}"
+],
+[
+"Home",
+"الرئيسية"
+],
+[
+"$ health --summary",
+"$ health --summary"
+],
+[
+"Win 11 Tools",
+"Win 11 Tools"
+],
+[
+"health out of 100",
+"الصحة من 100"
+],
+[
+"System",
+"النظام"
+],
+[
+"Uptime",
+"مدة التشغيل"
+],
+[
+"Processor",
+"المعالج"
+],
+[
+"System disk",
+"قرص النظام"
+],
+[
+"Junk files",
+"الملفات المؤقتة"
+],
+[
+"Review junk",
+"مراجعة الملفات"
+],
+[
+"Startup apps",
+"برامج بدء التشغيل"
+],
+[
+"Review apps",
+"مراجعة البرامج"
+],
+[
+"Disk space",
+"مساحة القرص"
+],
+[
+"Find large files",
+"البحث عن الملفات الكبيرة"
+],
+[
+"{0} days",
+"{0} يوم"
+],
+[
+"{0}% busy",
+"مشغول {0}%"
+],
+[
+"{0} of {1} in use",
+"مستخدم {0} من {1}"
+],
+[
+"{0} free of {1}",
+"متاح {0} من {1}"
+],
+[
+"{0} can be cleaned",
+"يمكن تنظيف {0}"
+],
+[
+"{0} open with Windows",
+"{0} تبدأ مع ويندوز"
+],
+[
+"{0}% free",
+"متاح {0}%"
+],
+[
+"{0}% free, running low",
+"متاح {0}%، المساحة منخفضة"
+],
+[
+"checked at {0}",
+"تم الفحص الساعة {0}"
+]
+]
